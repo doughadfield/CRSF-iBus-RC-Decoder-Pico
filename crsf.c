@@ -9,9 +9,6 @@
 #include "pico/stdlib.h"
 #include <stdio.h>
 #include "crsf.h"
-#ifdef TELEMETRY
-#include "adc.h"
-#endif  // TELEMETRY
 
 #define TIMEOUT_US 100  // 100µs is plenty safe for 420k baud (byte = 24µs)
 
@@ -78,24 +75,7 @@ void crsf_init(void)
     uart_init(CRSF_UART_RX, CRSF_BAUD_RATE);
     gpio_set_function(CRSF_RX_PIN, GPIO_FUNC_UART);
     uart_set_fifo_enabled(CRSF_UART_RX, true);
-#ifdef TELEMETRY
-    init_adc();                                          // Initialize ADC for battery voltage monitoring
-    uart_init(CRSF_UART_TX, CRSF_BAUD_RATE);            // Set up our TX UART for outgoing CRSF telemetry (battery voltage)
-    gpio_set_function(CRSF_TX_PIN, GPIO_FUNC_UART);         // Set TX pin function to UART
-    uart_set_fifo_enabled(CRSF_UART_TX, true);
-#endif  // TELEMETRY
 }
-
-#ifdef TELEMETRY
-uint8_t crsf_packet[CRSF_BATTERY_FRAME_SIZE];
-
-void crsf_telemetry_send(uint8_t *packet_buffer)
-{
-    uint32_t mv = get_smoothed_mv();
-    crsf_battery_packet(crsf_packet, mv);  // Send voltage in mV to the packet function
-    uart_write_blocking(CRSF_UART_TX, packet_buffer, CRSF_BATTERY_FRAME_SIZE);
-}
-#endif  // TELEMETRY
 
 // CRSF packet structure for 16 channels
 // Frame: [Sync][Len][Type][Payload...][CRC]
@@ -115,14 +95,14 @@ void crsf_decode_loop(void)
             last_byte_time = time_us_64();
 
             // Sync byte for CRSF is 0xC8
-            if (idx == 0 && byte != 0xC8)
+            if (idx == 0 && byte != CRSF_SYNC_BYTE)
                 continue;  // Wait for sync byte at the start of a packet
             if (idx == 1 && byte != 24)
             {              // Length of channel data should be 22 bytes + 1 type + 1 CRC = 24 total, so length byte should be <= 25
                 idx = 0;   // Invalid length, reset to wait for next sync
                 continue;
             }
-            if (idx == 2 && byte != 0x16)
+            if (idx == 2 && byte != CRSF_FRAMETYPE_RC_CHANNELS_PACKED)
             {             // We expect type 0x16 for RC Channels Packed
                 idx = 0;  // Invalid type, reset to wait for next sync
                 continue;
@@ -154,36 +134,74 @@ void crsf_decode_loop(void)
     }
 }
 
-/**
- * Constructs a CRSF Battery Frame
- * @param buffer: Pointer to a uint8_t array of at least 12 bytes
- * @param voltage_mv: Calibrated battery voltage in millivolts
- */
-void crsf_battery_packet(uint8_t *buffer, uint32_t voltage_mv)
+/*
+* CRSF Telemetry transmission functions
+* currently just implement battery voltage
+* battery packet format:
+* [0xC8] [len=0x0A] [0x08] [V_hi] [V_lo] [I_hi] [I_lo] [mAh2] [mAh1] [mAh0] [%] [CRC8]
+*/
+
+
+#include "hardware/adc.h"
+#include "hardware/gpio.h"
+
+void crsf_telemetry_init(void)
 {
-    // 1. Set Header
-    buffer[0] = CRSF_SYNC_BYTE;
-    buffer[1] = 10;  // Length: Type(1) + Payload(8) + CRC(1)
-    buffer[2] = CRSF_TYPE_BATTERY;
+    // UART1 for telemetry TX
+//     uart_init(CRSF_UART_TX, CRSF_BAUD_RATE);
+    gpio_set_function(CRSF_TX_PIN, GPIO_FUNC_UART);
+    uart_set_fifo_enabled(CRSF_UART_TX, true);
 
-    // 2. Voltage (Big Endian)
-    // CRSF expects units of 0.1V. (e.g., 11.1V = 111)
-    uint16_t v = (uint16_t)(voltage_mv / 100);
-    buffer[3] = (v >> 8) & 0xFF;
-    buffer[4] = v & 0xFF;
+    // ADC for battery voltage on GP28
+    adc_init();
+    adc_gpio_init(BATTERY_ADC_GPIO);
+    adc_select_input(BATTERY_ADC_CHANNEL);
+}
 
-    // 3. Current (0.1A steps) - Set to 0 if not monitored
-    buffer[5] = 0;
-    buffer[6] = 0;
+float crsf_read_battery_voltage(void)
+{
+    // Take a few samples for a little noise reduction
+    uint32_t sum = 0;
+    for (int i = 0; i < 8; i++) {
+        sum += adc_read();
+    }
+    float raw = sum / 8.0f;
 
-    // 4. Capacity (1mAh steps) - Set to 0 if not monitored (3 bytes)
-    buffer[7] = 0;
-    buffer[8] = 0;
-    buffer[9] = 0;
+    // Pico ADC: 12-bit, Vref ≈ 3.3 V
+    float v_pin = (raw * 3.3f) / 4095.0f;
 
-    // 5. Remaining Percentage (0-100)
-    buffer[10] = 100;
+    // Divider: 10k (from battery) + 3k (to GND) → ratio 13/3
+    return v_pin * (13.0f / 3.0f);
+}
 
-    // 6. Calculate CRC (Starts from Type byte at index 2, length 9)
-    buffer[11] = crc8(&buffer[2], 9);
+void crsf_send_battery(uint16_t voltage_dV, uint16_t current_dA,
+                       uint32_t capacity_mAh, uint8_t remaining_pct)
+{
+    uint8_t buf[12];
+
+    buf[0] = CRSF_SYNC_BYTE;          // 0xC8
+    buf[1] = 10;                      // length = type + 8 payload + CRC
+    buf[2] = CRSF_FRAMETYPE_BATTERY_SENSOR;  // 0x08
+
+    // Voltage (big-endian, 0.1 V units)
+    buf[3] = (uint8_t)(voltage_dV >> 8);
+    buf[4] = (uint8_t)(voltage_dV & 0xFF);
+
+    // Current (big-endian, 0.1 A units) – 0 if unknown
+    buf[5] = (uint8_t)(current_dA >> 8);
+    buf[6] = (uint8_t)(current_dA & 0xFF);
+
+    // Capacity used (24-bit big-endian mAh)
+    buf[7] = (uint8_t)((capacity_mAh >> 16) & 0xFF);
+    buf[8] = (uint8_t)((capacity_mAh >>  8) & 0xFF);
+    buf[9] = (uint8_t)( capacity_mAh        & 0xFF);
+
+    // Remaining %
+    buf[10] = remaining_pct;
+
+    // CRC over type + payload (bytes 2 … 10)
+    buf[11] = crc8(&buf[2], 9);
+
+    // Send the whole frame
+    uart_write_blocking(CRSF_UART_TX, buf, sizeof(buf));
 }

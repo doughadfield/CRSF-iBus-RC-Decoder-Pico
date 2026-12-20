@@ -46,8 +46,8 @@
 
 #define VBAT 28  // Analog input for battery voltage monitoring
 
-// #define CRSF     // Receiver is CRSF protocol
-#define IBUS    // Receiver is iBus protocol (comment out if using CRSF, as code is currently set up to use either CRSF or iBus, but not both at
+#define CRSF     // Receiver is CRSF protocol
+// #define IBUS    // Receiver is iBus protocol (comment out if using CRSF, as code is currently set up to use either CRSF or iBus, but not both at
 // the same time) #define I2C_ENABLE   // Uncomment to enable I2C for controlling PCA9685 board (comment out if using analog inputs on GPIO 26 and 27
 // instead)
 #define RGBLED  // Enable use of on-board RGB LED for status indication (uses PIO program to control LED blinking)
@@ -221,7 +221,6 @@ void init_channels(void)
 int main()
 {
     stdio_init_all();
-    init_channels();                                                 // initialise all channel outputs
 #ifdef DEBUG
     sleep_ms(1000);                                                  // Wait for usb serial to settle after reset
 
@@ -232,6 +231,8 @@ int main()
     }
 #endif // DEBUG
 
+    init_channels();                                                 // initialise all channel outputs
+
 #ifdef RGBLED
     ws2812_pio_init(WS2812_PIO, WS2812_SM, WS2812_PIN);  // ws2812 output pio state machine
 #endif                                                   // RGBLED
@@ -239,6 +240,7 @@ int main()
 #ifdef CRSF
     crsf_init();                                         // Start CRSF receiver on Core 1
     multicore_launch_core1(crsf_decode_loop);
+    crsf_telemetry_init();  // Initialise telemetry output to receiver (if supported by receiver)
 #elif defined(IBUS)
     Ibus_Init();  // Start iBus receiver on Core 1
     multicore_launch_core1(ibus_decode_loop);
@@ -249,6 +251,15 @@ int main()
     watchdog_enable(2000, true);                          // Lengthen watchdog timeout to 2 seconds for debugging
 #else
     watchdog_enable(200, true);                          // Enable watchdog with 200ms timeout
+#endif // DEBUG
+
+    uint16_t telemetry_counter = 0;  // Counter for telemetry output (if enabled)
+#ifdef DEBUG
+    uint8_t loop_time = 200;  // loop time in ms for debugging (slows down loop to allow easier reading of debug output)
+    #define TELEMETRY_COUNTER_MAX 5  // send telemetry every 5 loops (1 second at 200ms loop time)
+#else
+    uint8_t loop_time = 2;  // Loop time in ms for normal operation (fast loop to avoid missing RC packets)
+    #define TELEMETRY_COUNTER_MAX 500  // send telemetry every 500 loops (1 second at 2ms loop time)
 #endif // DEBUG
 
     while (true)
@@ -294,19 +305,25 @@ int main()
                 }
             }
         }
-#ifdef TELEMETRY
-        crsf_telemetry_send(crsf_packet);  // Send telemetry packet with battery voltage to receiver
-        gps_send();                        // Send GPS telemetry data if available
-
-
-#endif                                     // TELEMETRY
         watchdog_update();                 // Reset watchdog timer before delay
 
-#ifdef DEBUG
-        sleep_ms(200);                     // Slow down loop for debugging (comment out or reduce delay for normal operation)
-#else
-        sleep_ms(2);                       // Slow down loop slightly to ensure we don't miss RC packets
-#endif // DEBUG
+
+   // Send battery telemetry ~ every 1 second
+        if (++telemetry_counter == TELEMETRY_COUNTER_MAX)
+        {
+            telemetry_counter = 0;
+            float vbat = crsf_read_battery_voltage();
+            uint16_t voltage_dV = (uint16_t)(vbat * 10.0f + 0.5f);
+
+            crsf_send_battery(voltage_dV, 0, 0, 0);   // current/capacity/% = 0
+
+            printf("Battery telemetry: %.2f V\n", vbat);
+        }
+
+        sleep_ms(loop_time);                       // Slow down loop slightly to ensure we don't miss RC packets
     }
     return 0;
 }
+
+
+
