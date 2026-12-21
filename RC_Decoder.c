@@ -61,7 +61,7 @@
 #define I2C_SCL_PIN 27
 #define PCA9685_ADDR 0x40  // Default I2C address for PCA9685 board
 #else
-#define ANALOG_1 26
+#define ANALOG_1 26         // use pins for optional analog inputs instead of I2C for PCA9685 board
 #define ANALOG_2 27
 #endif  // I2C_ENABLE
 
