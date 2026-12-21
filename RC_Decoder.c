@@ -315,7 +315,9 @@ int main()
             float vbat = crsf_read_battery_voltage();
             uint16_t voltage_dV = (uint16_t)(vbat * 10.0f + 0.5f);
 
-            crsf_send_battery(voltage_dV, 0, 0, 0);   // current/capacity/% = 0
+            uint8_t battery_pct = crsf_battery_percent(vbat);
+
+            crsf_send_battery(voltage_dV, 0, 0, battery_pct);   // current/capacity = 0
 
             printf("Battery telemetry: %.2f V\n", vbat);
         }

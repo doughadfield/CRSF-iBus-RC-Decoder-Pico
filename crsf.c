@@ -174,6 +174,42 @@ float crsf_read_battery_voltage(void)
     return v_pin * (13.0f / 3.0f);
 }
 
+
+uint8_t crsf_battery_percent(float voltage_v)
+{
+    if (voltage_v <= 0.0f) {
+        return 0;
+    }
+
+    // Auto-detect cell count (2S, 3S, or 4S) from pack voltage
+    uint8_t cells;
+    if (voltage_v < 6.0f) {
+        cells = 1;  // Unlikely, but handle for completeness
+    }
+    else if (voltage_v < 9.0f) {
+        cells = 2;
+    } else if (voltage_v < 13.0f) {
+        cells = 3;
+    } else {
+        cells = 4;
+    }
+
+    const float v_empty_per_cell = 3.30f;
+    const float v_full_per_cell  = 4.20f;
+
+    float v_cell = voltage_v / (float)cells;
+    float pct = ((v_cell - v_empty_per_cell) / (v_full_per_cell - v_empty_per_cell)) * 100.0f;
+
+    if (pct < 0.0f) {
+        return 0;
+    }
+    if (pct > 100.0f) {
+        return 100;
+    }
+    return (uint8_t)(pct + 0.5f);       // Round to nearest integer - add .5f so rounding is balanced
+}
+
+
 void crsf_send_battery(uint16_t voltage_dV, uint16_t current_dA,
                        uint32_t capacity_mAh, uint8_t remaining_pct)
 {

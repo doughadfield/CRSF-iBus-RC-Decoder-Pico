@@ -46,5 +46,6 @@ void crsf_telemetry_init(void);
 void crsf_send_battery(uint16_t voltage_dV, uint16_t current_dA,
                        uint32_t capacity_mAh, uint8_t remaining_pct);
 float  crsf_read_battery_voltage(void);   // returns volts
+uint8_t crsf_battery_percent(float voltage_v);  // auto-detect 2S/3S/4S LiPo (0-100%)
 
 #endif  // CRSF_H
