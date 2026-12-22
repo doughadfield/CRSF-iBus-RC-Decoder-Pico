@@ -3,6 +3,7 @@
 
 #include <stdlib.h>
 #include <stdint.h>
+#include "rc_options.h"
 
 #define TELEMETRY  // Enable telemetry output
 
@@ -16,7 +17,7 @@
 
 // CRSF defines
 #define CRSF_MAX_LENGTH 64    // CRSF Maximum packet Length
-#define CRSF_NUM_CHANNELS 16  // Maximum number of channels in CRSF payload
+#define NUM_CHANNELS 16  // Maximum number of channels in CRSF payload
 
 #define CRSF_SYNC_BYTE 0xC8
 #define CRSF_FRAMETYPE_RC_CHANNELS_PACKED  0x16
@@ -28,7 +29,7 @@ void crsf_init(void);
 void crsf_decode_loop(void);
 
 // Global array holding the latest valid channel values (1000–2000 μs typical)
-extern volatile uint16_t RC_Channels[CRSF_NUM_CHANNELS];
+extern volatile uint16_t RC_Channels[NUM_CHANNELS];
 
 // Flag to indicate new valid data is available (optional - for main core polling)
 extern volatile uint8_t RC_new_data_flag;

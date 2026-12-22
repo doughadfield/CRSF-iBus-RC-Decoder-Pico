@@ -5,6 +5,7 @@
 #include <stdbool.h>
 #include <stdint.h>
 #include "hardware/pio.h"
+#include "rc_options.h"
 
 #ifdef __cplusplus
 extern "C" {
@@ -14,8 +15,8 @@ extern "C" {
 #define UART_PIO    pio1
 #define UART_TX_SM  0
 #define UART_RX_SM  1
-#define UART_TX_PIN 26
-#define UART_RX_PIN 27
+#define UART_RX_PIN 26
+#define UART_TX_PIN 27
 
 // Wrapper to initialize both TX (GP26) and RX (GP27) on PIO1
 void pio_uart_init(uint baud);

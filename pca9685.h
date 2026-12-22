@@ -6,13 +6,11 @@
 #include "pico/stdlib.h"
 #include "hardware/i2c.h"
 
-// PCA9685 default I2C address
-#define PCA9685_ADDR 0x40
-
 // I2C configuration
-#define I2C_PORT i2c0
-#define SDA_PIN 4  // GPIO4 for SDA
-#define SCL_PIN 5  // GPIO5 for SCL
+#define I2C_PORT i2c1
+#define SDA_PIN 26
+#define SCL_PIN 27
+#define PCA9685_ADDR 0x40  // Default I2C address for PCA9685 board
 #define I2C_BAUDRATE 400000  // 100 kHz
 
 // Servo timing (µs) - adjust per your servo model

@@ -35,7 +35,7 @@ static bool ibus_parse_packet(const uint8_t *buf, uint16_t *channels_out)
     }
 
     // Extract 14 channels (each 16-bit little-endian)
-    for (int i = 0; i < IBUS_NUM_CHANNELS; i++)
+    for (int i = 0; i < NUM_CHANNELS; i++)
     {
         //        channels_out[i] = (buf[3 + i*2 + 1] << 8) | buf[3 + i*2];
         int offset = 2 + i * 2;
@@ -84,7 +84,7 @@ void ibus_decode_loop(void)
                 if (ibus_parse_packet(rx_buffer, temp_channels))  // iBus packet is valid, copy to global array for main core to read
                 {
                     // Copy to global array (volatile for safe access from core 0)
-                    for (int i = 0; i < IBUS_NUM_CHANNELS; i++)
+                    for (int i = 0; i < NUM_CHANNELS; i++)
                     {
                         RC_Channels[i] = temp_channels[i];
                     }

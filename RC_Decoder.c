@@ -37,45 +37,7 @@
 #include "InternalPWM.h"
 #include "blink.pio.h"
 #include "rgbled.h"
-
-// #define DEBUG  // Enable debug print statements (comment out to disable)
-#ifdef DEBUG
-    #include <stdio.h>
-#else
-    #define printf(fmt, ...) ((void)0)  // Disable printf when DEBUG is not defined
-#endif // DEBUG
-
-#define VBAT 28  // Analog input for battery voltage monitoring
-
-#define CRSF     // Receiver is CRSF protocol
-// #define IBUS    // Receiver is iBus protocol (comment out if using CRSF, as code is currently set up to use either CRSF or iBus, but not both at
-// the same time) #define I2C_ENABLE   // Uncomment to enable I2C for controlling PCA9685 board (comment out if using analog inputs on GPIO 26 and 27
-// instead)
-#define RGBLED  // Enable use of on-board RGB LED for status indication (uses PIO program to control LED blinking)
-
-#ifdef I2C_ENABLE
-// I2C defines for PCA9685 board
-#include "pca9685.h"
-#define I2C_ID i2c1
-#define I2C_SDA_PIN 26
-#define I2C_SCL_PIN 27
-#define PCA9685_ADDR 0x40  // Default I2C address for PCA9685 board
-#else
-#define ANALOG_1 26         // use pins for optional analog inputs instead of I2C for PCA9685 board
-#define ANALOG_2 27
-#endif  // I2C_ENABLE
-
-#ifdef CRSF
-#include "crsf.h"
-#undef IBUS
-#define NUM_CHANNELS CRSF_NUM_CHANNELS  // CRSF supports up to 16 channels
-#elif defined(IBUS)
-#include "Ibus.h"
-#undef CRSF
-#define NUM_CHANNELS IBUS_NUM_CHANNELS  // iBus supports up to 14 channels
-#else
-#error "Please define either CRSF or IBUS to specify the receiver protocol being used"
-#endif
+#include "rc_options.h"
 
 // Flag to indicate new valid data is available
 volatile uint8_t RC_new_data_flag = -1;  // -1 = no data yet, 0 = data read, >0 = we've missed an iBus packet
@@ -99,7 +61,6 @@ struct channel
     uint16_t min_motor;     // Minimum (raw)PWM level for motor to start moving (only used for motor channels, ignored for servos and switches)
 } channels[] = {
     // Supports 14 channels with IBUS, 16 channels with CRSF (ELRS)
-    // {0, REV_MOTOR, {0, 1}, 2, 7000},  // Ch 1:  Tank left track
     {0, REV_MOTOR, {0, 1}, 2, 7000},  // Ch 1:  Tank left track
     {1, REV_MOTOR, {2, 3}, 2, 6600},  // Ch 2:  Tank right track
     {2, SERVO,     {8},    1, 0},     // Ch 3:  Gun elevation
@@ -222,8 +183,9 @@ void init_channels(void)
  */
 int main()
 {
-    stdio_init_all();
+    gpio_pull_up(UART_RX_PIN);                                      // Pull RX line high immediately, to stop receiver entering bootloader mode on powerup
 #ifdef DEBUG
+    stdio_init_all();                                               // Initialise USB serial for debug output (if enabled)
     sleep_ms(1000);                                                  // Wait for usb serial to settle after reset
 
     printf("START of PROGRAM\n");                                    // DEBUG indication that program has started

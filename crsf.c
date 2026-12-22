@@ -10,10 +10,14 @@
 #include <stdio.h>
 #include "crsf.h"
 
+#ifdef PIO_UART
+#include "pioUart.h"
+#endif // PIO_UART
+
 #define TIMEOUT_US 100  // 100µs is plenty safe for 420k baud (byte = 24µs)
 
 // Global array holding the latest valid channel values (1000–2000 μs typical)
-volatile uint16_t RC_Channels[CRSF_NUM_CHANNELS] = {[0 ... CRSF_NUM_CHANNELS - 1] = 1500};  // initialise all channels to 1500 (neutral)
+volatile uint16_t RC_Channels[NUM_CHANNELS] = {[0 ... NUM_CHANNELS - 1] = 1500};  // initialise all channels to 1500 (neutral)
 
 uint8_t crc8(const uint8_t *ptr, uint8_t len)
 {
@@ -41,7 +45,7 @@ uint8_t crc8(const uint8_t *ptr, uint8_t len)
 
 void _crsf_decode_channels(const uint8_t *p)
 {
-    static uint16_t ch[CRSF_NUM_CHANNELS];
+    static uint16_t ch[NUM_CHANNELS];
 
     ch[0] = (((uint16_t)p[3] >> 0) | ((uint16_t)p[4] << 8)) & 0x07FF;
     ch[1] = (((uint16_t)p[4] >> 3) | ((uint16_t)p[5] << 5)) & 0x07FF;
@@ -62,7 +66,7 @@ void _crsf_decode_channels(const uint8_t *p)
     ch[15] = (((uint16_t)p[23] >> 5) | ((uint16_t)p[24] << 3)) & 0x07FF;
 
     // convert 0-2047 range to 1000-2000 typical RC channel range (assuming 11-bit resolution in CRSF)
-    for (uint8_t i = 0; i < CRSF_NUM_CHANNELS; i++)
+    for (uint8_t i = 0; i < NUM_CHANNELS; i++)
     {
         RC_Channels[i] = (uint16_t)(((uint32_t)ch[i] * 1000) / 1600 + 880);  // Scale to 1000-2000 range
     }
@@ -71,10 +75,14 @@ void _crsf_decode_channels(const uint8_t *p)
 
 void crsf_init(void)
 {
+#ifdef PIO_UART
+    // Initialize PIO UART for CRSF RX
+#else
     // Set up our RX UART for incoming CRSF data
     uart_init(CRSF_UART_RX, CRSF_BAUD_RATE);
     gpio_set_function(CRSF_RX_PIN, GPIO_FUNC_UART);
     uart_set_fifo_enabled(CRSF_UART_RX, true);
+#endif // PIO_UART
 }
 
 // CRSF packet structure for 16 channels
