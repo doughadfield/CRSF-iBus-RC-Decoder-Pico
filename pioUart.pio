@@ -1,0 +1,35 @@
+; Full-duplex 8N1 UART on PIO1 (TX and RX run on separate state machines)
+
+.program uart_tx
+.side_set 1 opt
+
+; An 8n1 UART transmit program.
+; OUT pin 0 and side-set pin 0 are both mapped to the UART TX pin (GP26).
+; Set clock divider so 1 bit period = 8 PIO clock cycles.
+
+    pull       side 1 [7]  ; Assert stop bit (high) or stall with line idle high
+    set x, 7   side 0 [7]  ; Preload bit counter (8 bits), assert start bit (low)
+bitloop:
+    out pins, 1            ; Shift 1 bit from OSR to TX pin
+    jmp x-- bitloop   [6]  ; Each loop iteration is 8 cycles total
+
+.program uart_rx
+
+; An 8n1 UART receive program.
+; IN pin 0 and JMP pin are both mapped to the GPIO used as UART RX (GP27).
+; Set clock divider so 1 bit period = 8 PIO clock cycles.
+
+start:
+    wait 0 pin 0           ; Stall until start bit is asserted (line goes low)
+    set x, 7          [10] ; Preload bit counter, delay until midpoint of bit 0
+bitloop:
+    in pins, 1             ; Shift data bit into ISR
+    jmp x-- bitloop   [6]  ; Loop 8 times, each loop iteration is 8 cycles
+    jmp pin good_stop      ; Check stop bit (must be high)
+
+    irq 4 rel              ; Either framing error or break: raise IRQ 4
+    wait 1 pin 0           ; Wait for line to return to idle state
+    jmp start              ; Don't push bad data if stop bit wasn't high
+
+good_stop:
+    push                   ; Push valid byte to RX FIFO

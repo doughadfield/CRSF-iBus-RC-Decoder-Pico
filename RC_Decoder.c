@@ -99,6 +99,7 @@ struct channel
     uint16_t min_motor;     // Minimum (raw)PWM level for motor to start moving (only used for motor channels, ignored for servos and switches)
 } channels[] = {
     // Supports 14 channels with IBUS, 16 channels with CRSF (ELRS)
+    // {0, REV_MOTOR, {0, 1}, 2, 7000},  // Ch 1:  Tank left track
     {0, REV_MOTOR, {0, 1}, 2, 7000},  // Ch 1:  Tank left track
     {1, REV_MOTOR, {2, 3}, 2, 6600},  // Ch 2:  Tank right track
     {2, SERVO,     {8},    1, 0},     // Ch 3:  Gun elevation

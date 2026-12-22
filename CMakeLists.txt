@@ -35,13 +35,14 @@ pico_sdk_init()
 
 # Add executable. Default name is the project name, version 0.1
 
-add_executable(RC_Decoder RC_Decoder.c pca9685.c Ibus.c InternalPWM.c rgbled.c crsf.c adc.c minmea.c elrs_gps.c)
+add_executable(RC_Decoder RC_Decoder.c pca9685.c Ibus.c InternalPWM.c rgbled.c crsf.c adc.c minmea.c elrs_gps.c pioUart.c)
 
 pico_set_program_name(RC_Decoder "RC_Decoder")
 pico_set_program_version(RC_Decoder "0.2")
 
 # Generate PIO header
 pico_generate_pio_header(RC_Decoder ${CMAKE_CURRENT_LIST_DIR}/blink.pio)
+pico_generate_pio_header(RC_Decoder ${CMAKE_CURRENT_LIST_DIR}/pioUart.pio)
 
 # Modify the below lines to enable/disable output over UART/USB
 pico_enable_stdio_usb(RC_Decoder 1)
