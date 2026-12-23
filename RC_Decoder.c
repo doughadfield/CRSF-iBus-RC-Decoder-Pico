@@ -10,14 +10,13 @@
  *
  * Pinouts for RP2040:
  * 0-3: PWM outputs to servos (GPIO 0,1 on slice 0; 2,3 on slice 1)
- * 4,5: UART1 (TX,RX) for CRSF connection to ELRS receiver (receive channel info, send battery telemetry).
+ * 4,5: UART1 (TX,RX) or PWM outputs to servos if using pio UART on pins 26,27 (GPIO 4,5 on slice 2)
  * 6-15: PWM outputs to servos (GPIO 6,7 on slice 3; 8,9 on slice 4; 10,11 on slice 5; 12,13 on slice 6; 14,15 on slice 7)
  * 16: onboard RGB LED (dedicated - no external pin)
- * 17-25: Optional additional PWM outputs to servos (from solder pads on bottom of board)
- *      17 on pwm slice 0(pinB); 18,19 on slice 1; 20,21 on slice 2; 22,23 on * slice 3; 24,25 on slice 4)
- * 26,27: Analog inputs or I2C1 for optional PCA9685 board.
+ * 17-25 are via solder pads on bottom of board, repeating servo outputs from pins 0-15 (unused by default)
+ * 26,27: pio UART for CRSF or I2C1 for optional PCA9685 board.
  * 28: Analog input for battery voltage telemetry (if using CRSF - Telemetry not implemented for iBus yet).
- * 29: UART0 (RX) for alternative iBus input (if UART1 is used for iBus telemetry in future).
+ * 29: UART0 (RX) for alternative Receiver input (if not using PIO UART on pins 26,27).
  *          Otherwise can be used as analog input for future battery current detector (not implemented yet).
  *
  * specific whole slices can be set for brushed motor ESC control if desired
@@ -63,7 +62,7 @@ struct channel
     // Supports 14 channels with IBUS, 16 channels with CRSF (ELRS)
     {0, REV_MOTOR, {0, 1}, 2, 7000},  // Ch 1:  Tank left track
     {1, REV_MOTOR, {2, 3}, 2, 6600},  // Ch 2:  Tank right track
-    {2, SERVO,     {8},    1, 0},     // Ch 3:  Gun elevation
+    {2, SERVO,     {4},    1, 0},     // Ch 3:  Gun elevation
     {3, REV_MOTOR, {6, 7}, 2, 4000},  // Ch 4:  Tank turret rotation
     {4, SWITCH,    {9},    1, 0},     // Ch 5:  Motor arm
     {5, SWITCH,    {10},   1, 0},     // Ch 6:  Gun fire

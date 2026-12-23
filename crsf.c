@@ -6,7 +6,6 @@
  */
 
 #include "pico/stdlib.h"
-#include <stdio.h>
 #include "crsf.h"
 
 #define TIMEOUT_US 100  // 100µs is plenty safe for 420k baud (byte = 24µs)
@@ -90,6 +89,8 @@ void crsf_decode_loop(void)
     static uint8_t buffer[26];
     static uint8_t idx = 0;
     uint64_t last_byte_time = 0;
+
+const unsigned int PIN = 5;
 
     while (true)
     {

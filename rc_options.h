@@ -12,7 +12,7 @@
 #ifndef RC_OPTIONS_H_
 #define RC_OPTIONS_H_
 
-#define DEBUG  // Enable debug print statements (comment out to disable)
+// #define DEBUG  // Enable debug print statements (comment out to disable)
 #ifdef DEBUG
     #include <stdio.h>
 #else
