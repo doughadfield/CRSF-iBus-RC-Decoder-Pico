@@ -1,6 +1,6 @@
 /*
  * This file implements the core logic for parsing CRSF frames
- * Tested from ELRS Nano receiver running ELRS 2.0.0-rc7 firmware
+ * Tested from ELRS Nano receiver running ELRS 4.1.0 firmware
  * using CRSF channel data in packed format (type 0x16)
  * CRSF received values are converted from 0-2047 range to 1000-2000
  */
