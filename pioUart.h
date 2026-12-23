@@ -21,9 +21,15 @@ extern "C" {
 // Wrapper to initialize both TX (GP26) and RX (GP27) on PIO1
 void pio_uart_init(uint baud);
 
+#define my_uart_putc(c) pio_uart_putc(c)
+#define my_uart_puts(s) pio_uart_puts(s)
+#define my_uart_getc() pio_uart_getc()
+#define my_uart_is_readable() pio_uart_readable()
+#define my_uart_write_blocking(buf, len) pio_uart_write_blocking(buf, len)
 // Read / write helpers
 void pio_uart_putc(char c);
 void pio_uart_puts(const char *s);
+void pio_uart_write_blocking(const char *buf, size_t len);
 bool pio_uart_readable(void);
 char pio_uart_getc(void);
 

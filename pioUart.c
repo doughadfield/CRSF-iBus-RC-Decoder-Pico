@@ -72,9 +72,17 @@ void pio_uart_putc(char c) {
     pio_sm_put_blocking(UART_PIO, UART_TX_SM, (uint32_t)c);
 }
 
+// only for null-terminated strings - use pio_uart_write_blocking() for binary data
 void pio_uart_puts(const char *s) {
     while (*s) {
-        pio_uart_putc(*s++);
+        pio_sm_put_blocking(UART_PIO, UART_TX_SM, (uint32_t)*s++);
+    }
+}
+
+// Write a buffer of specified length to the TX FIFO (use for binary data, including null bytes)
+void pio_uart_write_blocking(const char *buf, size_t len) {
+    for (size_t i = 0; i < len; i++) {
+        pio_sm_put_blocking(UART_PIO, UART_TX_SM, (uint32_t)buf[i]);
     }
 }
 

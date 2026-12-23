@@ -6,13 +6,7 @@
 #include "rc_options.h"
 
 #define TELEMETRY  // Enable telemetry output
-
-// UART defines
-#define CRSF_UART_RX uart1
-#define CRSF_UART_TX uart1
-#define CRSF_BAUD_RATE 420000
-#define CRSF_TX_PIN 4   // UART1 is used for telemetry output
-#define CRSF_RX_PIN 5  // UART0 RX pin for CRSF input
+#define CRSF_BAUD_RATE 420000  // CRSF baud rate (fixed at 420k for ELRS)
 #define ARM_CHANNEL 5  // Channel number for motor arming switch
 
 // CRSF defines

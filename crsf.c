@@ -5,14 +5,9 @@
  * CRSF received values are converted from 0-2047 range to 1000-2000
  */
 
-#include "hardware/uart.h"
 #include "pico/stdlib.h"
 #include <stdio.h>
 #include "crsf.h"
-
-#ifdef PIO_UART
-#include "pioUart.h"
-#endif // PIO_UART
 
 #define TIMEOUT_US 100  // 100µs is plenty safe for 420k baud (byte = 24µs)
 
@@ -75,8 +70,10 @@ void _crsf_decode_channels(const uint8_t *p)
 
 void crsf_init(void)
 {
-#ifdef PIO_UART
+#ifdef UART_PIO
     // Initialize PIO UART for CRSF RX
+    pio_uart_init(CRSF_BAUD_RATE);
+
 #else
     // Set up our RX UART for incoming CRSF data
     uart_init(CRSF_UART_RX, CRSF_BAUD_RATE);
@@ -96,9 +93,9 @@ void crsf_decode_loop(void)
 
     while (true)
     {
-        if (uart_is_readable(CRSF_UART_RX))
+        if (my_uart_is_readable())
         {
-            uint8_t byte = uart_getc(CRSF_UART_RX);
+            uint8_t byte = my_uart_getc();
 
             last_byte_time = time_us_64();
 
@@ -155,10 +152,15 @@ void crsf_decode_loop(void)
 
 void crsf_telemetry_init(void)
 {
+#ifdef UART_PIO
+    // PIO UART is already initialized in crsf_init(), so no additional setup is needed here for telemetry output.
+#else
+    // Set up our TX UART for outgoing CRSF telemetry data
     // UART1 for telemetry TX
-//     uart_init(CRSF_UART_TX, CRSF_BAUD_RATE);
+    uart_init(CRSF_UART_TX, CRSF_BAUD_RATE);
     gpio_set_function(CRSF_TX_PIN, GPIO_FUNC_UART);
     uart_set_fifo_enabled(CRSF_UART_TX, true);
+#endif // UART_PIO
 
     // ADC for battery voltage on GP28
     adc_init();
@@ -246,6 +248,6 @@ void crsf_send_battery(uint16_t voltage_dV, uint16_t current_dA,
     // CRC over type + payload (bytes 2 … 10)
     buf[11] = crc8(&buf[2], 9);
 
-    // Send the whole frame
-    uart_write_blocking(CRSF_UART_TX, buf, sizeof(buf));
+    // Send the whole frame (NEED to specify the size of the buffer as date contains 0s)
+    my_uart_write_blocking(buf, sizeof(buf));
 }

@@ -204,14 +204,14 @@ int main()
 #ifdef CRSF
     crsf_init();                                         // Start CRSF receiver on Core 1
     multicore_launch_core1(crsf_decode_loop);
-    crsf_telemetry_init();  // Initialise telemetry output to receiver (if supported by receiver)
+    crsf_telemetry_init();  // Initialise telemetry output to receiver (for CRSF only)
 #elif defined(IBUS)
     Ibus_Init();  // Start iBus receiver on Core 1
     multicore_launch_core1(ibus_decode_loop);
 #endif                                                   // CRSF or IBUS
 
-    printf("Core 1 running RC receiver - polling channels...\n");
 #ifdef DEBUG
+    printf("Core 1 running RC receiver - polling channels...\n");
     watchdog_enable(2000, true);                          // Lengthen watchdog timeout to 2 seconds for debugging
 #else
     watchdog_enable(200, true);                          // Enable watchdog with 200ms timeout
@@ -283,7 +283,7 @@ int main()
 
             crsf_send_battery(voltage_dV, 0, 0, battery_pct);   // current/capacity = 0
 
-            printf("Battery telemetry: %.2f V\n", vbat);
+            printf("Battery telemetry: %.2f V  %u%%\n", vbat, battery_pct);
         }
 
         sleep_ms(loop_time);                       // Slow down loop slightly to ensure we don't miss RC packets

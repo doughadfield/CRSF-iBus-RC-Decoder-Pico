@@ -35,8 +35,9 @@
 // #define I2C_ENABLE   // Uncomment to enable I2C for controlling PCA9685 board (comment out if using PIO UART on GPIO 26 and 27 instead)
 #ifdef I2C_ENABLE
 #include "pca9685.h"
+#include "HardUART.h"  // If using I2C, use hardware UART on GPIO 4 and 5 for CRSF telemetry output to receiver
 #else
-#include "pioUart.h"
+#include "pioUart.h"    // If not using I2C, use PIO UART on GPIO 26 and 27 for CRSF telemetry output to receiver
 #endif // I2C_ENABLE
 
 #endif /* RC_OPTIONS_H_ */
